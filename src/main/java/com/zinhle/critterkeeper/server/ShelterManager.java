@@ -21,16 +21,19 @@ public class ShelterManager {
     }
 
     public synchronized Response handle(Request request) {
-        if (request == null || request.getKeeper() == null || request.getCommand() == null) {
+        if (request == null || request.getKeeper() == null || request.getKeeper().isBlank()
+                || request.getCommand() == null || request.getCommand().isBlank()) {
             return Response.error("malformed request");
         }
-        Keeper keeper = shelter.getKeeper(request.getKeeper());
-        if (keeper == null) {
-            keeper = shelter.addKeeper(request.getKeeper());
-        }
+
         Command command = commandFactory.get(request.getCommand());
         if (command == null) {
             return Response.error("unknown command: " + request.getCommand());
+        }
+
+        Keeper keeper = shelter.getKeeper(request.getKeeper());
+        if (keeper == null) {
+            keeper = shelter.addKeeper(request.getKeeper());
         }
         return command.execute(shelter, keeper, request);
     }

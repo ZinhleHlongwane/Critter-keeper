@@ -190,7 +190,7 @@ As more commands and creature behaviours were added, automated tests made it muc
 
 ## What's next
 
-- [ ] Add GitHub Actions CI
+- [x] Add GitHub Actions CI
 - [ ] Add persistent shelter state
 - [ ] Improve concurrent access to shared state
 - [ ] Add a bounded thread pool for client connections

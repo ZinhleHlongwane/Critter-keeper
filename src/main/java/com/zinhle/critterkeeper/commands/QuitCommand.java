@@ -6,7 +6,7 @@ import com.zinhle.critterkeeper.protocol.StateFactory;
 import com.zinhle.critterkeeper.world.Keeper;
 import com.zinhle.critterkeeper.world.Shelter;
 
-/** QUIT - the keeper leaves the shelter, releasing any creature they had. */
+/** QUIT - the keeper leaves the shelter with their adopted creature. */
 public class QuitCommand extends Command {
 
     @Override

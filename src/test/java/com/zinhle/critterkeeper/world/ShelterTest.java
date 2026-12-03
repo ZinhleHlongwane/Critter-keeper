@@ -44,7 +44,7 @@ class ShelterTest {
     }
 
     @Test
-    void rabbitCanHopOverMudPuddle() {
+    void rabbitCanEnterMudPuddle() {
         Shelter shelter = new Shelter(10, 10);
         shelter.addHazard(new MudPuddle(new Position(0, 1)));
         Keeper keeper = shelter.addKeeper("Zinhle");
@@ -64,10 +64,124 @@ class ShelterTest {
         keeper.setPosition(new Position(0, 0));
         keeper.setFacing(Direction.EAST);
         int energyBefore = keeper.getCreature().getEnergy();
+        int hungerBefore = keeper.getCreature().getHunger();
+
         String reason = shelter.tryMove(keeper, 1);
+
         assertNull(reason);
         assertEquals(new Position(1, 0), keeper.getPosition());
         assertEquals(energyBefore - keeper.getCreature().moveEnergyCost(), keeper.getCreature().getEnergy());
+        assertEquals(hungerBefore + 1, keeper.getCreature().getHunger());
+    }
+
+    @Test
+    void multiStepMoveChecksEveryIntermediateHazard() {
+        Shelter shelter = new Shelter(10, 10);
+        shelter.addHazard(new Pond(new Position(2, 0)));
+        Keeper keeper = shelter.addKeeper("Zinhle");
+        keeper.adopt(new PuppyCreature("Rex"));
+        keeper.setPosition(new Position(0, 0));
+        keeper.setFacing(Direction.EAST);
+
+        int energyBefore = keeper.getCreature().getEnergy();
+        int hungerBefore = keeper.getCreature().getHunger();
+
+        String reason = shelter.tryMove(keeper, 3);
+
+        assertEquals(Common.REASON_BLOCKED, reason);
+        assertEquals(new Position(0, 0), keeper.getPosition());
+        assertEquals(energyBefore, keeper.getCreature().getEnergy());
+        assertEquals(hungerBefore, keeper.getCreature().getHunger());
+    }
+
+    @Test
+    void multiStepMoveChecksEveryIntermediateBoundary() {
+        Shelter shelter = new Shelter(4, 4);
+        Keeper keeper = shelter.addKeeper("Zinhle");
+        keeper.adopt(new PuppyCreature("Rex"));
+        keeper.setPosition(new Position(1, 0));
+        keeper.setFacing(Direction.EAST);
+
+        int energyBefore = keeper.getCreature().getEnergy();
+
+        String reason = shelter.tryMove(keeper, 2);
+
+        assertEquals(Common.REASON_AT_EDGE, reason);
+        assertEquals(new Position(1, 0), keeper.getPosition());
+        assertEquals(energyBefore, keeper.getCreature().getEnergy());
+    }
+
+    @Test
+    void successfulMultiStepMoveChargesForEveryStep() {
+        Shelter shelter = new Shelter(10, 10);
+        Keeper keeper = shelter.addKeeper("Zinhle");
+        keeper.adopt(new PuppyCreature("Rex"));
+        keeper.setPosition(new Position(0, 0));
+        keeper.setFacing(Direction.EAST);
+
+        int energyBefore = keeper.getCreature().getEnergy();
+        int hungerBefore = keeper.getCreature().getHunger();
+
+        String reason = shelter.tryMove(keeper, 3);
+
+        assertNull(reason);
+        assertEquals(new Position(3, 0), keeper.getPosition());
+        assertEquals(energyBefore - (3 * keeper.getCreature().moveEnergyCost()),
+                keeper.getCreature().getEnergy());
+        assertEquals(hungerBefore + 3, keeper.getCreature().getHunger());
+    }
+
+    @Test
+    void keeperCannotMoveIntoAnotherKeepersPosition() {
+        Shelter shelter = new Shelter(10, 10);
+        Keeper movingKeeper = shelter.addKeeper("Zinhle");
+        Keeper otherKeeper = shelter.addKeeper("Sam");
+        movingKeeper.adopt(new PuppyCreature("Rex"));
+        movingKeeper.setPosition(new Position(0, 0));
+        movingKeeper.setFacing(Direction.EAST);
+        otherKeeper.setPosition(new Position(1, 0));
+
+        int energyBefore = movingKeeper.getCreature().getEnergy();
+
+        String reason = shelter.tryMove(movingKeeper, 1);
+
+        assertEquals(Common.REASON_OCCUPIED, reason);
+        assertEquals(new Position(0, 0), movingKeeper.getPosition());
+        assertEquals(energyBefore, movingKeeper.getCreature().getEnergy());
+    }
+
+    @Test
+    void multiStepMoveCannotPassThroughAnotherKeeper() {
+        Shelter shelter = new Shelter(10, 10);
+        Keeper movingKeeper = shelter.addKeeper("Zinhle");
+        Keeper otherKeeper = shelter.addKeeper("Sam");
+        movingKeeper.adopt(new PuppyCreature("Rex"));
+        movingKeeper.setPosition(new Position(0, 0));
+        movingKeeper.setFacing(Direction.EAST);
+        otherKeeper.setPosition(new Position(2, 0));
+
+        String reason = shelter.tryMove(movingKeeper, 3);
+
+        assertEquals(Common.REASON_OCCUPIED, reason);
+        assertEquals(new Position(0, 0), movingKeeper.getPosition());
+    }
+
+    @Test
+    void rejectsZeroOrNegativeMovementWithoutChangingState() {
+        Shelter shelter = new Shelter(10, 10);
+        Keeper keeper = shelter.addKeeper("Zinhle");
+        keeper.adopt(new PuppyCreature("Rex"));
+        keeper.setPosition(new Position(0, 0));
+        keeper.setFacing(Direction.EAST);
+
+        int energyBefore = keeper.getCreature().getEnergy();
+        int hungerBefore = keeper.getCreature().getHunger();
+
+        assertEquals(Common.REASON_INVALID_STEPS, shelter.tryMove(keeper, 0));
+        assertEquals(Common.REASON_INVALID_STEPS, shelter.tryMove(keeper, -2));
+        assertEquals(new Position(0, 0), keeper.getPosition());
+        assertEquals(energyBefore, keeper.getCreature().getEnergy());
+        assertEquals(hungerBefore, keeper.getCreature().getHunger());
     }
 
     @Test

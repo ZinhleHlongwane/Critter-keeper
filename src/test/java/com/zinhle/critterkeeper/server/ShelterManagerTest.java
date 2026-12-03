@@ -32,12 +32,39 @@ class ShelterManagerTest {
     }
 
     @Test
-    void rejectsAnUnknownCommand() {
+    void quittingAndReconnectingStartsANewVisitWithoutThePreviousCreature() {
+        ShelterManager manager = new ShelterManager(new Shelter(10, 10));
+        assertTrue(manager.handle(new Request("Zinhle", "adopt", List.of("puppy", "Rex"))).isOk());
+
+        Response quitResponse = manager.handle(new Request("Zinhle", "quit", List.of()));
+        assertTrue(quitResponse.isOk());
+        assertNull(manager.getShelter().getKeeper("Zinhle"));
+
+        Response reconnectResponse = manager.handle(new Request("Zinhle", "state", List.of()));
+
+        assertTrue(reconnectResponse.isOk());
+        assertEquals("none", reconnectResponse.getState().getSpecies());
+        assertNotNull(manager.getShelter().getKeeper("Zinhle"));
+        assertFalse(manager.getShelter().getKeeper("Zinhle").hasCreature());
+    }
+
+    @Test
+    void rejectsAnUnknownCommandWithoutCreatingAKeeper() {
         ShelterManager manager = new ShelterManager(new Shelter(10, 10));
 
         Response response = manager.handle(new Request("Zinhle", "teleport", List.of()));
 
         assertFalse(response.isOk());
+        assertNull(manager.getShelter().getKeeper("Zinhle"));
+    }
+
+    @Test
+    void rejectsBlankKeeperNamesAndCommands() {
+        ShelterManager manager = new ShelterManager(new Shelter(10, 10));
+
+        assertFalse(manager.handle(new Request(" ", "state", List.of())).isOk());
+        assertFalse(manager.handle(new Request("Zinhle", " ", List.of())).isOk());
+        assertTrue(manager.getShelter().allKeepers().isEmpty());
     }
 
     @Test
