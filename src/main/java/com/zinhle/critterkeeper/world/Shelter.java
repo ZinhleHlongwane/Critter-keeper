@@ -58,6 +58,12 @@ public class Shelter {
     }
 
     public Keeper addKeeper(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("keeper name must not be blank");
+        }
+        if (keepers.containsKey(name)) {
+            throw new IllegalArgumentException("keeper already exists: " + name);
+        }
         Keeper keeper = new Keeper(name, findFreeStartingSquare(), Direction.NORTH);
         keepers.put(name, keeper);
         return keeper;
