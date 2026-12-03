@@ -76,27 +76,51 @@ public class Shelter {
     }
 
     /**
-     * Attempts to move a keeper's creature one step forward. Returns null on
-     * success, or a reason string describing why the move was rejected.
+     * Attempts to move a keeper's creature the requested number of steps.
+     * Every position is validated before the keeper or creature is changed,
+     * so a blocked multi-step move has no partial effects.
+     *
+     * @return null on success, or a reason describing why the move was rejected
      */
     public String tryMove(Keeper keeper, int steps) {
         if (!keeper.hasCreature()) {
             return Common.REASON_NO_CREATURE;
         }
-        Position next = keeper.getPosition().step(keeper.getFacing(), steps);
-        if (!isInBounds(next)) {
-            return Common.REASON_AT_EDGE;
+        if (steps < 1) {
+            return Common.REASON_INVALID_STEPS;
         }
-        Hazard hazard = hazardAt(next);
-        if (hazard != null) {
-            boolean isRabbitSkippingPuddle = keeper.getCreature() instanceof RabbitCreature
-                    && hazard instanceof MudPuddle;
-            if (hazard.blocksMovement() && !isRabbitSkippingPuddle) {
-                return Common.REASON_BLOCKED;
+
+        Position current = keeper.getPosition();
+
+        // Validate the complete route before changing the keeper or creature.
+        for (int step = 1; step <= steps; step++) {
+            Position next = current.step(keeper.getFacing(), 1);
+
+            if (!isInBounds(next)) {
+                return Common.REASON_AT_EDGE;
             }
+
+            Hazard hazard = hazardAt(next);
+            if (hazard != null) {
+                boolean isRabbitSkippingPuddle = keeper.getCreature() instanceof RabbitCreature
+                        && hazard instanceof MudPuddle;
+                if (hazard.blocksMovement() && !isRabbitSkippingPuddle) {
+                    return Common.REASON_BLOCKED;
+                }
+            }
+
+            if (occupiedByAnotherKeeper(next, keeper)) {
+                return Common.REASON_OCCUPIED;
+            }
+
+            current = next;
         }
-        keeper.setPosition(next);
-        keeper.getCreature().spendEnergyForMove();
+
+        // The route is clear. Apply the movement and per-step creature costs.
+        keeper.setPosition(current);
+        for (int step = 0; step < steps; step++) {
+            keeper.getCreature().spendEnergyForMove();
+        }
         return null;
     }
 
@@ -119,6 +143,15 @@ public class Shelter {
     private boolean occupiedByKeeper(Position position) {
         for (Keeper keeper : keepers.values()) {
             if (keeper.getPosition().equals(position)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean occupiedByAnotherKeeper(Position position, Keeper movingKeeper) {
+        for (Keeper keeper : keepers.values()) {
+            if (keeper != movingKeeper && keeper.getPosition().equals(position)) {
                 return true;
             }
         }
