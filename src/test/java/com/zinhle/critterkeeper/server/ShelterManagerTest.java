@@ -32,12 +32,22 @@ class ShelterManagerTest {
     }
 
     @Test
-    void rejectsAnUnknownCommand() {
+    void rejectsAnUnknownCommandWithoutCreatingAKeeper() {
         ShelterManager manager = new ShelterManager(new Shelter(10, 10));
 
         Response response = manager.handle(new Request("Zinhle", "teleport", List.of()));
 
         assertFalse(response.isOk());
+        assertNull(manager.getShelter().getKeeper("Zinhle"));
+    }
+
+    @Test
+    void rejectsBlankKeeperNamesAndCommands() {
+        ShelterManager manager = new ShelterManager(new Shelter(10, 10));
+
+        assertFalse(manager.handle(new Request(" ", "state", List.of())).isOk());
+        assertFalse(manager.handle(new Request("Zinhle", " ", List.of())).isOk());
+        assertTrue(manager.getShelter().allKeepers().isEmpty());
     }
 
     @Test
